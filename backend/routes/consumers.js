@@ -66,6 +66,17 @@ router.put(
     const consumer = await Consumer.findById(req.params.id);
     if (!consumer) throw new HttpError(404, 'Consumer not found.');
     const { name, address, phone, email, password } = req.body;
+
+    // Check the email BEFORE saving anything
+    let newEmail;
+    if (email) {
+      newEmail = String(email).toLowerCase().trim();
+      const existing = await User.findOne({ email: newEmail });
+      if (existing && String(existing._id) !== String(consumer.user)) {
+        throw new HttpError(409, `Email ${email} is already registered.`);
+      }
+    }
+
     if (name) consumer.name = name;
     if (address) consumer.address = address;
     if (phone !== undefined) consumer.phone = phone;
@@ -74,7 +85,7 @@ router.put(
     const user = await User.findById(consumer.user);
     if (user) {
       if (name) user.name = name;
-      if (email) user.email = email;
+      if (newEmail) user.email = newEmail;
       if (password) user.passwordHash = await bcrypt.hash(password, 10);
       await user.save();
     }
