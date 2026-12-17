@@ -6,7 +6,7 @@ A full-stack **MERN** web application (MongoDB, Express.js, React, Node.js) that
 
 📄 **Project report:** [docs/GridLedger_Project_Report.pdf](docs/GridLedger_Project_Report.pdf)
 
-🎥 **Demo video:** <PASTE-YOUR-VIDEO-LINK-HERE>
+🎥 **Demo video:** <https://drive.google.com/file/d/1W6_d-dW1A57g_jKCQ32tIDkoxdKz7HI-/view?usp=sharing>
 
 ---
 
