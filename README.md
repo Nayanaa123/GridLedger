@@ -1,4 +1,3 @@
-
 # ⚡ GridLedger – Electricity Consumption & Billing Management System
 
 A full-stack **MERN** web application (MongoDB, Express.js, React, Node.js) that helps an electricity service provider manage consumers, meters, monthly meter readings, tariff-based billing, payment tracking and customer complaints in one platform.
@@ -6,6 +5,8 @@ A full-stack **MERN** web application (MongoDB, Express.js, React, Node.js) that
 > **Note:** GridLedger is a simulated system built for learning and demonstration. It does not connect to a real electricity board or a real payment gateway.
 
 📄 **Project report:** [docs/GridLedger_Project_Report.pdf](docs/GridLedger_Project_Report.pdf)
+
+🎥 **Demo video:** <PASTE-YOUR-VIDEO-LINK-HERE>
 
 ---
 
@@ -22,10 +23,12 @@ A full-stack **MERN** web application (MongoDB, Express.js, React, Node.js) that
 9. [Billing logic](#billing-logic)
 10. [Database design](#database-design)
 11. [API overview](#api-overview)
-12. [Screenshots](#screenshots)
-13. [Demo walkthrough](#demo-walkthrough)
-14. [Limitations and future scope](#limitations-and-future-scope)
-15. [Author](#author)
+12. [Testing](#testing)
+13. [Screenshots](#screenshots)
+14. [Demo walkthrough](#demo-walkthrough)
+15. [AI development experience (Code0)](#ai-development-experience-code0)
+16. [Limitations and future scope](#limitations-and-future-scope)
+17. [Author](#author)
 
 ---
 
@@ -57,7 +60,8 @@ A full-stack **MERN** web application (MongoDB, Express.js, React, Node.js) that
 - Rejects a current reading lower than the previous one, duplicate readings for the same meter and month, unknown meters, meters not belonging to the stated consumer, and missing or invalid values
 - Previous reading is filled automatically from the meter's last reading
 - A reading can be deleted only **before** it is billed and only if it is the latest for that meter
-- Late fee on overdue bills, stored at the moment of payment so reports stay correct
+- Late fee on overdue bills, calculated from the tariff and stored when the bill is paid
+- Editing a consumer's email is rejected with a clear message if another account already uses it
 
 ---
 
@@ -76,9 +80,10 @@ A full-stack **MERN** web application (MongoDB, Express.js, React, Node.js) that
 | Layer | Technology |
 |---|---|
 | Frontend | React.js (Vite), Tailwind CSS, React Router, Axios, Recharts, jsPDF |
-| Backend | Node.js, Express.js, JWT (jsonwebtoken), bcrypt, Multer, csv-parse |
+| Backend | Node.js, Express.js, JWT (jsonwebtoken), bcryptjs, Multer, csv-parse |
 | Database | MongoDB Atlas with Mongoose |
-| Tools | VS Code, nodemon, Git, GitHub |
+| Testing | Jest, Node's built-in test runner |
+| Tools | VS Code, Git, GitHub, Code0 (AI assistant) |
 
 ---
 
@@ -94,6 +99,8 @@ A full-stack **MERN** web application (MongoDB, Express.js, React, Node.js) that
 
 The frontend dev server proxies `/api` requests to the backend, so no CORS setup is needed during development.
 
+**How a request flows:** the React app sends the JWT in the `Authorization` header → `protect` verifies the token and loads the user → `restrictTo(...)` checks the role → the route handler validates input, uses Mongoose models and returns JSON → the central error handler turns thrown errors into clean JSON responses.
+
 ---
 
 ## Project structure
@@ -106,8 +113,8 @@ GridLedger/
 │   ├── models/          # User, Consumer, Meter, Reading, Bill, Tariff, Complaint
 │   ├── routes/          # auth, consumers, meters, readings, bills, tariff,
 │   │                    # dashboard, reports, complaints
-│   ├── scripts/         # seed.js
-│   ├── utils/           # billing, charges, readingService
+│   ├── tests/           # Jest and Node tests
+│   ├── utils/           # billing, charges, readingService, seed.js
 │   ├── app.js           # Express app and route registration
 │   └── server.js        # connects to MongoDB and starts the server
 ├── frontend/
@@ -134,7 +141,7 @@ GridLedger/
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/<your-username>/GridLedger.git
+git clone https://github.com/Nayanaa123/GridLedger.git
 cd GridLedger
 ```
 
@@ -246,6 +253,8 @@ The tariff is stored in the database and edited from the Billing page, so rates 
 | `tariffs` | ratePerUnit, fixedCharge, taxPercent, dueDays, lateFeePercent |
 | `complaints` | complaintNo (unique), consumer, category, subject, description, status, adminReply |
 
+`bills.reading` is a unique reference, so one reading can produce only one bill (no double billing).
+
 ---
 
 ## API overview
@@ -262,10 +271,30 @@ The tariff is stored in the database and edited from the Billing page, so rates 
 | POST | `/api/bills/generate` | Admin | Generate bills for un-billed readings |
 | PATCH | `/api/bills/:id/payment` | Admin | Mark paid / undo |
 | PATCH | `/api/bills/:id/pay` | Consumer | Pay own bill (simulated) |
-| GET/PUT | `/api/tariff` | GET any user, PUT admin | Tariff configuration |
+| GET/PUT | `/api/tariff` | GET any logged-in user, PUT admin | Tariff configuration |
 | GET | `/api/dashboard/...` | Admin / consumer | Dashboard figures |
 | GET | `/api/reports/revenue`, `/consumption`, `/pending` | Admin | Reports (`?format=csv` for export) |
 | GET/POST/PATCH | `/api/complaints` | Admin, consumer | Raise, list, reply |
+
+---
+
+## Testing
+
+Run from the `backend` folder:
+
+| Command | What it runs |
+|---|---|
+| `npm test` | Node's built-in test runner on `tests/charges.test.js` |
+| `npm run test:jest` | Jest suites (11 tests) |
+
+**Jest coverage**
+
+- `billing.spec.js` (5 tests): bill amount (150 units gives ₹840), zero units (₹52.50), and late-fee logic for an overdue bill, a not-yet-due bill and a paid bill (₹630 with a 2% fee gives ₹642.60).
+- `readings.spec.js` (6 tests): reading validation with mocked models. A valid reading is saved with the correct units; a lower current reading, a duplicate meter and month, an unknown meter, a meter belonging to another consumer, and a missing current reading are each rejected with the expected message.
+
+The Jest tests use mocks, so they need no database.
+
+**Manual testing:** the Admin, Meter reader and Consumer workflows were tested in the running app, including CSV import with invalid rows and the duplicate-email check on consumer edit.
 
 ---
 
@@ -318,22 +347,50 @@ The tariff is stored in the database and edited from the Billing page, so rates 
 
 ---
 
+## AI development experience (Code0)
+
+I used the **Code0 (CodeZero) VS Code extension** with a free OpenRouter model, in its "asks first" mode, where it proposes a plan and nothing changes until I approve. The model was sometimes wrong, so in every task I compared its output with the real code and ran the results myself.
+
+### 1. Billing unit tests
+- **What I asked:** Explain `billing.js` and `charges.js`, then plan Jest tests using my own example values (150 units → ₹840, 0 units → ₹52.50, 2% late fee on ₹630 → ₹642.60). I asked four clarifying questions (file roles, function signature, late-fee conditions, Jest config) before approving.
+- **How it helped:** It found the real code under test (`calculateCharges` and the `lateFeeDue` / `payable` virtuals on the `Bill` model) and wrote `backend/tests/billing.spec.js`.
+- **What I verified myself:** Calculated the expected values by hand, read the source, and ran the tests. I broke `isOverdue` on purpose and confirmed the overdue test failed (1 failed, 4 passed), then restored the file.
+- **Outcome:** 5 passing tests.
+
+### 2. Route security review (read-only)
+- **What I asked:** List every route with its `protect` / `restrictTo` and flag missing checks or places where a consumer could read another consumer's data.
+- **What it produced:** A full route list. It flagged the four `consumers.js` routes and `GET /api/tariff` as unrestricted.
+- **What I verified myself:** I opened the code. `consumers.js` begins with `router.use(protect, restrictTo('admin'))`, which protects every route in that file, and `GET /api/tariff` is intentionally open to logged-in users because consumers need the rates. All flags were false positives.
+- **Outcome:** No security gap found. This taught me to confirm AI findings in the code before acting on them.
+
+### 3. Duplicate email check on consumer edit
+- **What I asked:** Plan a minimal fix so `PUT /api/consumers/:id` checks that a changed email is not already used, matching the `POST` route's behaviour.
+- **What it produced:** A correct plan, but it wrongly described the route as open to any authenticated user (it is admin-only), and it reported the edit as applied when `git status` showed nothing had been written.
+- **What I verified myself:** I applied the planned change myself and reviewed the diff: the check runs only when an email is sent, one normalised (lowercase, trimmed) email is used for both the lookup and the save, the found user's `_id` is compared with `consumer.user` so an unchanged email does not fail, and the 409 is thrown before anything is saved. In the running app, setting C001's email to an existing one now shows an "already registered" message.
+- **Outcome:** Fixed in commit `fix: reject duplicate email when editing a consumer`.
+
+### 4. Reading validation tests
+- **What I asked:** Plan Jest tests for `readingService.js` covering a lower current reading, duplicate meter and month, unknown meter, and a meter that belongs to another consumer.
+- **What it produced:** A plan with a code sketch that had several errors: no `await` on an async function, a mock that did not match the `Meter.findOne(...).populate(...)` call chain, the wrong consumer ID in the "not assigned" message, tests without a valid meter set up, and an unused `User` mock.
+- **What I verified myself:** I read `readingService.js` line by line, corrected the test code against it, and asked Code0 to write the corrected file to `backend/tests/readings.spec.js`. I checked that the file existed with `git status`, ran the whole suite, and checked that `readingService.js` itself was not changed.
+- **Outcome:** 6 reading tests added; 11 Jest tests pass in total.
+
+---
+
 ## Limitations and future scope
 
 - Payments are simulated; a real gateway (Razorpay, Stripe) can be integrated
 - No email or SMS notifications for due dates
 - Single flat tariff; slab-based tariffs can be added
 - Reports show base bill amounts and do not yet include late fees
+- Automated tests cover billing and reading validation only; there are no API-level (Supertest) tests or frontend tests
+- New consumers get the default password `consumer123` if none is given (demo only)
 - Possible extensions: IoT smart-meter integration, consumption prediction, deployment on Render/Vercel
 
 ---
 
 ## Author
 
-**Nayana** 
+**Nayana N S**
 
-
-Built as a Full Stack Development laboratory project using React.js, Node.js, Express.js and MongoDB.
-=======
-# GridLedger
-
+Built as a Full Stack Development laboratory project using React.js, Node.js, Express.js and MongoDB, and extended with automated tests and documentation during a technical assessment for Frigga Cloud Labs.
